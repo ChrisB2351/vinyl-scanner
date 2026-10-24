@@ -126,14 +126,20 @@ func computeStats(logs []*Log, albums []*Album, year int) *stats {
 		timesOfDay[timeOfDay(l.Time.Hour())]++
 	}
 
-	slices.SortFunc(st.Years, func(a, b int) int { return cmp.Compare(b, a) })
+	slices.SortFunc(st.Years, func(a, b int) int {
+		return cmp.Compare(b, a)
+	})
 
 	st.Albums = len(albumPlays)
 	for _, ac := range albumPlays {
 		st.TopAlbums = append(st.TopAlbums, *ac)
 	}
 	slices.SortFunc(st.TopAlbums, func(a, b albumCount) int {
-		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Album.Name, b.Album.Name), cmp.Compare(a.Album.Artist, b.Album.Artist))
+		return cmp.Or(
+			cmp.Compare(b.Count, a.Count),
+			cmp.Compare(a.Album.Name, b.Album.Name),
+			cmp.Compare(a.Album.Artist, b.Album.Artist),
+		)
 	})
 	st.TopAlbums = st.TopAlbums[:min(len(st.TopAlbums), topSize)]
 
@@ -142,7 +148,10 @@ func computeStats(logs []*Log, albums []*Album, year int) *stats {
 		st.TopArtists = append(st.TopArtists, artistCount{Artist: artist, Count: count})
 	}
 	slices.SortFunc(st.TopArtists, func(a, b artistCount) int {
-		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Artist, b.Artist))
+		return cmp.Or(
+			cmp.Compare(b.Count, a.Count),
+			cmp.Compare(a.Artist, b.Artist),
+		)
 	})
 	st.TopArtists = st.TopArtists[:min(len(st.TopArtists), topSize)]
 
@@ -154,6 +163,7 @@ func computeStats(logs []*Log, albums []*Album, year int) *stats {
 		if year != 0 && firstPlay[a.ID] == year {
 			st.NewAlbums = append(st.NewAlbums, a)
 		}
+
 		// Albums added after the selected year were not in the collection yet.
 		if _, ok := albumPlays[a.ID]; !ok && (year == 0 || a.CreatedAt.Year() <= year) {
 			st.Unplayed = append(st.Unplayed, a)
