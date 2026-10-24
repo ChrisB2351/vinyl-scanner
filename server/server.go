@@ -87,6 +87,8 @@ func newServer(cfg *config) (*server, error) {
 		r.Get("/logs", s.getLogs)
 		r.Get("/logs/{id}/delete", s.getDeleteLog)
 		r.Post("/logs/{id}/delete", s.postDeleteLog)
+
+		r.Get("/stats", s.getStats)
 	})
 	s.mux.Group(func(r chi.Router) {
 		if cfg.apiToken == "" {

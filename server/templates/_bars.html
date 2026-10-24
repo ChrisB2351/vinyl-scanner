@@ -1,0 +1,9 @@
+<div class='bars'>
+  {{ range . }}
+  <div>
+    <span>{{ .Label }}</span>
+    <div><div style='width: {{ .Percent }}%'></div></div>
+    <span>{{ .Count }}</span>
+  </div>
+  {{ end }}
+</div>

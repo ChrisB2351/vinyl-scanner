@@ -150,3 +150,53 @@ button:hover {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.years a {
+  text-decoration: underline;
+}
+
+.years a[aria-current="page"] {
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.tiles > div {
+  padding: 1rem;
+  background: white;
+  border: 1px solid var(--accent-dark);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.tiles strong {
+  display: block;
+  font-size: 2rem;
+}
+
+.bars > div {
+  display: grid;
+  grid-template-columns: 6rem 1fr 3rem;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.25rem 0;
+}
+
+.bars > div > div {
+  height: 1.25rem;
+  background: white;
+  border: 1px solid var(--accent-dark);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.bars > div > div > div {
+  height: 100%;
+  background: var(--accent);
+}

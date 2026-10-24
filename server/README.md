@@ -20,7 +20,7 @@ docker pull ghcr.io/chrisb2351/vinyl-scanner:latest
 
 ## Configuration
 
-The server must be configured with some flags. You can use environment variables instead too, and we support `.env` files (see [`.env.example`](./.env.example) for an example). The command help is self-explanatory:
+The server must be configured with some flags. You can use environment variables instead too, and we support `.env` files (see [`.env.example`](./.env.example) for an example). Scans are logged in the server's local time zone, which the stats page uses for weekdays and times of day, so set `TZ` (e.g. `TZ=Europe/Amsterdam`) when running in Docker. The command help is self-explanatory:
 
 ```
 NAME:

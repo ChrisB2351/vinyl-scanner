@@ -1,0 +1,66 @@
+{{ template "_header.html" . }}
+{{ template "_navigation.html" "stats" }}
+
+<h2>{{ .Title }}</h2>
+
+<p class='years'>
+  <a href='/stats?year=all'{{ if eq .Stats.Year 0 }} aria-current='page'{{ end }}>All time</a>
+  {{ range .Stats.Years }}
+    · <a href='/stats?year={{ . }}'{{ if eq . $.Stats.Year }} aria-current='page'{{ end }}>{{ . }}</a>
+  {{ end }}
+</p>
+
+{{ with .Stats }}
+{{ if eq .Plays 0 }}
+<p>No plays in this period.</p>
+{{ else }}
+<div class='tiles'>
+  <div><strong>{{ .Plays }}</strong> Plays</div>
+  <div><strong>{{ .Albums }}</strong> Albums</div>
+  <div><strong>{{ .Artists }}</strong> Artists</div>
+</div>
+
+<h3>Top Albums</h3>
+<ol>
+  {{ range .TopAlbums }}
+  <li><em>{{ .Album.Name }}</em> by {{ .Album.Artist }} <small>({{ .Count }} play{{ if ne .Count 1 }}s{{ end }})</small></li>
+  {{ end }}
+</ol>
+
+<h3>Top Artists</h3>
+<ol>
+  {{ range .TopArtists }}
+  <li>{{ .Artist }} <small>({{ .Count }} play{{ if ne .Count 1 }}s{{ end }})</small></li>
+  {{ end }}
+</ol>
+
+<h3>Plays per Month</h3>
+{{ template "_bars.html" .Months }}
+
+<h3>Plays per Weekday</h3>
+{{ template "_bars.html" .Weekdays }}
+
+<h3>Plays per Time of Day</h3>
+{{ template "_bars.html" .TimesOfDay }}
+
+{{ with .NewAlbums }}
+<h3>First Played This Year</h3>
+<ul>
+  {{ range . }}
+  <li><em>{{ .Name }}</em> by {{ .Artist }}</li>
+  {{ end }}
+</ul>
+{{ end }}
+
+{{ with .Unplayed }}
+<h3>Not Played</h3>
+<ul>
+  {{ range . }}
+  <li><em>{{ .Name }}</em> by {{ .Artist }}</li>
+  {{ end }}
+</ul>
+{{ end }}
+{{ end }}
+{{ end }}
+
+{{ template "_footer.html" . }}
