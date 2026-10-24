@@ -1,4 +1,4 @@
-FROM golang:1.26-alpine3.23 as build
+FROM golang:1.27-alpine3.24 as build
 
 WORKDIR /app/
 
@@ -14,7 +14,7 @@ RUN go mod download
 COPY . /app/
 RUN go build -o vinyl-scanner .
 
-FROM alpine:3.23
+FROM alpine:3.24
 
 COPY --from=build /app/vinyl-scanner /bin/vinyl-scanner
 
