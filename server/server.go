@@ -11,7 +11,6 @@ import (
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/jwtauth/v5"
 )
 
 type config struct {
@@ -35,9 +34,9 @@ type server struct {
 	tgToken   string
 	tgChatIDs []string
 
-	jwtAuth  *jwtauth.JWTAuth
-	username string
-	password string
+	jwtSecret []byte
+	username  string
+	password  string
 }
 
 func newServer(cfg *config) (*server, error) {
@@ -57,20 +56,19 @@ func newServer(cfg *config) (*server, error) {
 	}
 
 	s := &server{
-		mux:      chi.NewRouter(),
-		db:       db,
-		baseURL:  cfg.baseURL,
-		tgToken:  cfg.tgToken,
-		jwtAuth:  jwtauth.New("HS256", []byte(base64.StdEncoding.EncodeToString([]byte(cfg.jwtSecret))), nil),
-		username: cfg.username,
-		password: string(pwd),
+		mux:       chi.NewRouter(),
+		db:        db,
+		baseURL:   cfg.baseURL,
+		tgToken:   cfg.tgToken,
+		jwtSecret: []byte(base64.StdEncoding.EncodeToString([]byte(cfg.jwtSecret))),
+		username:  cfg.username,
+		password:  string(pwd),
 	}
 	for _, chatID := range cfg.tgChatIDs {
 		s.tgChatIDs = append(s.tgChatIDs, strconv.FormatInt(chatID, 10))
 	}
 
 	// Build Router
-	s.mux.Use(jwtauth.Verifier(s.jwtAuth))
 	s.mux.Get("/assets*", http.FileServer(http.FS(assetsFS)).ServeHTTP)
 	s.mux.Get("/login", s.loginGet)
 	s.mux.Post("/login", s.loginPost)

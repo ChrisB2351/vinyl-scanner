@@ -5,11 +5,15 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/go-chi/jwtauth/v5"
-	"github.com/lestrrat-go/jwx/v3/jwt"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwt"
 	"golang.org/x/crypto/bcrypt"
 )
 
+// Sessions are stateless JWTs stored in a cookie. Logging out only deletes the
+// cookie: a token cannot be revoked and stays valid until it expires, unless the
+// JWT secret is changed, which invalidates all sessions. Therefore, this server
+// is not meant to be exposed on public networks.
 const (
 	sessionSubject string = "Vinyl Scanner Session"
 )
@@ -49,11 +53,15 @@ func (s *server) loginPost(w http.ResponseWriter, r *http.Request) {
 
 	expiration := time.Now().Add(time.Hour * 24 * 7)
 
-	_, signed, err := s.jwtAuth.Encode(map[string]interface{}{
-		jwt.SubjectKey:    sessionSubject,
-		jwt.IssuedAtKey:   time.Now().Unix(),
-		jwt.ExpirationKey: expiration,
-	})
+	token, err := jwt.NewBuilder().
+		Subject(sessionSubject).
+		IssuedAt(time.Now()).
+		Expiration(expiration).
+		Build()
+	var signed []byte
+	if err == nil {
+		signed, err = jwt.Sign(token, jwt.WithKey(jwa.HS256(), s.jwtSecret))
+	}
 	if err != nil {
 		s.renderTemplate(w, http.StatusInternalServerError, "login.html", map[string]any{
 			"Title": "Login",
@@ -112,8 +120,8 @@ func (s *server) mustLoggedIn(next http.Handler) http.Handler {
 }
 
 func (s *server) isLoggedIn(r *http.Request) bool {
-	token, _, err := jwtauth.FromContext(r.Context())
-	if err != nil || token == nil {
+	token, err := jwt.ParseCookie(r, "jwt", jwt.WithKey(jwa.HS256(), s.jwtSecret))
+	if err != nil {
 		return false
 	}
 
