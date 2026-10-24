@@ -62,6 +62,9 @@ func (s *server) getStats(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// NOTE: for now it's fine to just "get all" and then filter by year in memory.
+	// If this were to be extended to a multi-user installation with millions of
+	// records then SQL based filtering would be necessary.
 	logs, err := s.db.GetLogs(r.Context(), "asc", 0, -1)
 	if err != nil {
 		s.renderError(w, http.StatusInternalServerError, err)
