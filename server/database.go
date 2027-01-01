@@ -38,7 +38,8 @@ func (d *database) CreateAlbum(ctx context.Context, album *Album) error {
 }
 
 func (d *database) UpdateAlbum(ctx context.Context, album *Album) error {
-	return d.db.WithContext(ctx).Save(album).Error
+	// Callers pass a fresh Album without CreatedAt, which Save would zero.
+	return d.db.WithContext(ctx).Omit("CreatedAt").Save(album).Error
 }
 
 func (d *database) CountAlbums(ctx context.Context) (int64, error) {
