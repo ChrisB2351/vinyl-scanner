@@ -3,7 +3,9 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -96,16 +98,22 @@ func (s *server) postAlbum(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = s.db.GetAlbum(r.Context(), id)
+	album, err := s.db.GetAlbum(r.Context(), id)
 	if err != nil {
 		s.renderError(w, http.StatusInternalServerError, err)
 		return
 	}
 
-	s.createOrUpdateAlbum(w, r, &id)
+	s.createOrUpdateAlbum(w, r, album)
 }
 
-func (s *server) createOrUpdateAlbum(w http.ResponseWriter, r *http.Request, id *uint64) {
+var (
+	// Matches a bare MBID as well as a pasted MusicBrainz release URL.
+	mbidRe    = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
+	barcodeRe = regexp.MustCompile(`^[0-9]*$`)
+)
+
+func (s *server) createOrUpdateAlbum(w http.ResponseWriter, r *http.Request, existing *Album) {
 	err := r.ParseForm()
 	if err != nil {
 		s.renderError(w, http.StatusBadRequest, err)
@@ -115,22 +123,74 @@ func (s *server) createOrUpdateAlbum(w http.ResponseWriter, r *http.Request, id 
 	name := strings.TrimSpace(r.Form.Get("name"))
 	artist := strings.TrimSpace(r.Form.Get("artist"))
 	tag := strings.TrimSpace(r.Form.Get("tag"))
+	barcode := strings.Join(strings.Fields(r.Form.Get("barcode")), "")
+	releaseInput := strings.TrimSpace(r.Form.Get("release_id"))
+	releaseID := mbidRe.FindString(releaseInput)
 
-	if name == "" || artist == "" || tag == "" {
-		s.renderError(w, http.StatusBadRequest, errors.New("name or artist or tag is missing"))
+	if tag == "" {
+		s.renderError(w, http.StatusBadRequest, errors.New("tag is missing"))
+		return
+	}
+
+	if !barcodeRe.MatchString(barcode) {
+		s.renderError(w, http.StatusBadRequest, errors.New("barcode must only contain digits"))
+		return
+	}
+
+	if releaseInput != "" && releaseID == "" {
+		s.renderError(w, http.StatusBadRequest, errors.New("invalid MusicBrainz release ID"))
 		return
 	}
 
 	album := &Album{
-		Name:   name,
-		Artist: artist,
-		Tag:    tag,
+		Name:      name,
+		Artist:    artist,
+		Tag:       tag,
+		Barcode:   barcode,
+		ReleaseID: releaseID,
 	}
 
-	if id == nil {
+	// Unchanged release: keep its release group and skip MusicBrainz.
+	if existing != nil && existing.ReleaseID == releaseID {
+		album.ReleaseGroupID = existing.ReleaseGroupID
+	}
+
+	var rel *mbRelease
+	switch {
+	case releaseID == "" && barcode != "":
+		rel, err = findRelease(r.Context(), barcode)
+	case releaseID != "" && (album.ReleaseGroupID == "" || name == "" || artist == ""):
+		rel, err = getRelease(r.Context(), releaseID)
+	}
+	if err != nil {
+		if name == "" || artist == "" {
+			s.renderError(w, http.StatusBadGateway, err)
+			return
+		}
+		// No release group gets stored, so the next save retries the lookup.
+		slog.Warn("musicbrainz lookup failed, saving without it", "error", err)
+	}
+
+	if rel != nil {
+		album.ReleaseID = rel.ID
+		album.ReleaseGroupID = rel.ReleaseGroup.ID
+		if album.Name == "" {
+			album.Name = rel.Title
+		}
+		if album.Artist == "" {
+			album.Artist = rel.Artist()
+		}
+	}
+
+	if album.Name == "" || album.Artist == "" {
+		s.renderError(w, http.StatusBadRequest, errors.New("name or artist is missing and was not found on MusicBrainz"))
+		return
+	}
+
+	if existing == nil {
 		err = s.db.CreateAlbum(r.Context(), album)
 	} else {
-		album.ID = *id
+		album.ID = existing.ID
 		err = s.db.UpdateAlbum(r.Context(), album)
 	}
 	if err != nil {
@@ -138,7 +198,7 @@ func (s *server) createOrUpdateAlbum(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 
-	if id == nil && r.Form.Get("log") == "on" {
+	if existing == nil && r.Form.Get("log") == "on" {
 		err = s.db.CreateLog(r.Context(), album)
 		if err != nil {
 			s.renderError(w, http.StatusInternalServerError, err)

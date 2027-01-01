@@ -12,6 +12,10 @@ type Album struct {
 	Name   string
 	Artist string
 	Tag    string `gorm:"unique"`
+
+	Barcode        string
+	ReleaseID      string
+	ReleaseGroupID string
 }
 
 func (a *Album) String() string {

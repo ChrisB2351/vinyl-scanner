@@ -116,7 +116,7 @@ button:hover {
   border-bottom: 1px solid var(--accent-dark);
   display: grid;
   grid-template-columns: subgrid;
-  grid-column: span 3;
+  grid-column: 1 / -1;
   align-items: center;
 }
 
@@ -137,6 +137,23 @@ button:hover {
   display: inline-block;
   margin: 0;
   background: white;
+}
+
+.cover {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.barcode {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.barcode button {
+  width: auto;
 }
 
 .pagination {

@@ -7,8 +7,9 @@
   <button>New Album</button>
 </a>
 
-<div class='table'>
+<div class='table' style='grid-template-columns: max-content repeat(2, 1fr) max-content'>
   <div>
+    <div></div>
     <div><a href="{{ .SortNameURL }}">Name{{ if eq .Sort "name" }} {{ if eq .Order "asc" }}▲{{ else }}▼{{ end }}{{ end }}</a></div>
     <div><a href="{{ .SortArtistURL }}">Artist{{ if eq .Sort "artist" }} {{ if eq .Order "asc" }}▲{{ else }}▼{{ end }}{{ end }}</a></div>
     <div></div>
@@ -16,6 +17,14 @@
 
   {{ range .Albums }}
   <div id="{{ .ID }}">
+    <div>
+      {{ if .ReleaseID }}
+      <a title='Open on MusicBrainz' href='https://musicbrainz.org/release/{{ .ReleaseID }}'>
+        <img class='cover' loading='lazy' alt='' src='https://coverartarchive.org/release/{{ .ReleaseID }}/front-250'
+          onerror='this.onerror = () => this.remove(); this.src = "https://coverartarchive.org/release-group/{{ .ReleaseGroupID }}/front-250"'>
+      </a>
+      {{ end }}
+    </div>
     <div>{{ .Name }}</div>
     <div>{{ .Artist }}</div>
     <div>
