@@ -4,9 +4,15 @@
 <h2>{{ .Title }}</h2>
 
 <form method='post'>
-  <input required type='text' name='name' placeholder='Name' value='{{ .Album.Name }}'>
-  <input required type='text' name='artist' placeholder='Artist' value='{{ .Album.Artist }}'>
+  <input type='text' name='name' placeholder='Name (from MusicBrainz if empty)' value='{{ .Album.Name }}'>
+  <input type='text' name='artist' placeholder='Artist (from MusicBrainz if empty)' value='{{ .Album.Artist }}'>
   <input required type='text' name='tag' placeholder='Tag' value='{{ .Album.Tag }}'>
+  <div class='barcode'>
+    <input type='text' name='barcode' placeholder='Barcode' value='{{ .Album.Barcode }}'>
+    <button type='button' title='Scan barcode' onclick='this.nextElementSibling.click()'>📷</button>
+    <input type='file' accept='image/*' capture='environment' hidden>
+  </div>
+  <input type='text' name='release_id' placeholder='MusicBrainz release ID or URL (found by barcode if empty)' value='{{ .Album.ReleaseID }}'>
 
   {{ if not .Album.ID }}
     <div>
@@ -16,5 +22,28 @@
 
   <button>{{ if .Album.ID }}Update{{ else }}Create{{ end }}</button>
 </form>
+
+<!-- barcode-detector@3.2.6 with zxing-wasm@3.1.9, only used when the browser has no native BarcodeDetector (e.g. iOS). -->
+<script src='/assets/vendor/barcode-detector.js'></script>
+<script>
+  BarcodeDetectionAPI.prepareZXingModule({
+    overrides: {
+      locateFile: (path, prefix) => path.endsWith('.wasm') ? '/assets/vendor/zxing_reader.wasm' : prefix + path
+    }
+  })
+
+  document.querySelector('.barcode input[type=file]').addEventListener('change', async (event) => {
+    const file = event.target.files[0]
+    if (!file) return
+    try {
+      const [code] = await new BarcodeDetector({ formats: ['ean_13', 'upc_a'] }).detect(await createImageBitmap(file))
+      if (code) document.querySelector('input[name=barcode]').value = code.rawValue
+      else alert('No barcode found, try again closer.')
+    } catch (err) {
+      alert('Could not scan barcode: ' + err)
+    }
+    event.target.value = ''
+  })
+</script>
 
 {{ template "_footer.html" . }}
